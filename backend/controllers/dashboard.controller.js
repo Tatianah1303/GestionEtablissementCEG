@@ -7,7 +7,11 @@ const pool = require('../config/db');
 // Renvoie les statistiques du tableau de bord pour l'etablissement de l'utilisateur connecte
 exports.getStats = async (req, res) => {
   try {
-    const id_etab = req.user.id_etab;
+    // L'administrateur global peut fournir id_etab en query pour consulter une autre etablissement
+    let id_etab = req.user.id_etab;
+    if (req.user.role_utilisateur === 'administrateur' && req.query.id_etab) {
+      id_etab = req.query.id_etab;
+    }
 
     const sexeStats = await Eleve.getStatsBySexe(id_etab);
     const classes = await Classe.getAll(id_etab);

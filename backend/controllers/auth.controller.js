@@ -19,21 +19,31 @@ exports.register = async (req, res) => {
       return res.status(400).json({ success: false, message: 'Tous les champs sont obligatoires' });
     }
 
-    const etab = await Etablissement.getById(id_etab);
-    if (!etab) {
-      return res.status(404).json({ success: false, message: "Cet etablissement n'existe pas" });
-    }
+    // Si l'on cree un administrateur global, on n'attend pas d'id_etab
+    if (role_utilisateur === 'administrateur') {
+      // Verifier qu'il n'existe pas deja un administrateur global
+      const existantGlobal = await Utilisateur.findByRole('administrateur');
+      if (existantGlobal) {
+        return res.status(409).json({ success: false, message: 'Un administrateur global existe deja' });
+      }
+    } else {
+      const etab = await Etablissement.getById(id_etab);
+      if (!etab) {
+        return res.status(404).json({ success: false, message: "Cet etablissement n'existe pas" });
+      }
 
-    const existant = await Utilisateur.findByEtabAndRole(id_etab, role_utilisateur);
-    if (existant) {
-      return res.status(409).json({
-        success: false,
-        message: `Un compte ${role_utilisateur} existe deja pour cet etablissement`,
-      });
+      const existant = await Utilisateur.findByEtabAndRole(id_etab, role_utilisateur);
+      if (existant) {
+        return res.status(409).json({
+          success: false,
+          message: `Un compte ${role_utilisateur} existe deja pour cet etablissement`,
+        });
+      }
     }
 
     const mdpHash = await bcrypt.hash(mdp_utilisateur, SALT_ROUNDS);
-    const utilisateur = await Utilisateur.create({ id_etab, mdp_utilisateur: mdpHash, role_utilisateur });
+    // Pour l'administrateur global, laisser id_etab null
+    const utilisateur = await Utilisateur.create({ id_etab: role_utilisateur === 'administrateur' ? null : id_etab, mdp_utilisateur: mdpHash, role_utilisateur });
 
     res.status(201).json({ success: true, message: 'Compte cree avec succes', data: utilisateur });
   } catch (err) {
@@ -48,15 +58,20 @@ exports.register = async (req, res) => {
 exports.login = async (req, res) => {
   try {
     const { id_etab, role_utilisateur, mdp_utilisateur } = req.body;
-
-    if (!id_etab || !role_utilisateur || !mdp_utilisateur) {
-      return res.status(400).json({
-        success: false,
-        message: "Numero d'etablissement, role et mot de passe obligatoires",
-      });
+    if (!role_utilisateur || !mdp_utilisateur) {
+      return res.status(400).json({ success: false, message: 'Role et mot de passe obligatoires' });
     }
 
-    const utilisateur = await Utilisateur.findByEtabAndRole(id_etab, role_utilisateur);
+    let utilisateur;
+    // Si connexion de l'administrateur global, on ne require pas d'id_etab
+    if (role_utilisateur === 'administrateur') {
+      utilisateur = await Utilisateur.findByRole('administrateur');
+    } else {
+      if (!id_etab) {
+        return res.status(400).json({ success: false, message: "Numero d'etablissement obligatoire pour ce role" });
+      }
+      utilisateur = await Utilisateur.findByEtabAndRole(id_etab, role_utilisateur);
+    }
     if (!utilisateur) {
       return res.status(401).json({ success: false, message: 'Identifiants incorrects' });
     }

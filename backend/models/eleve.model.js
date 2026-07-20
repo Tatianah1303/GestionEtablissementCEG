@@ -60,7 +60,7 @@ const Eleve = {
 
   async getByClasse(id_classe) {
     const { rows } = await pool.query(
-      `SELECT id_eleve, matricule, nom_eleve, prenom_eleve, date_naissance, lieu_naissance, moyenne, sexe
+      `SELECT id_eleve, matricule, nom_eleve, prenom_eleve, date_naissance, lieu_naissance, moyenne, sexe, id_classe
        FROM eleve WHERE id_classe = $1 ORDER BY nom_eleve ASC`,
       [id_classe]
     );

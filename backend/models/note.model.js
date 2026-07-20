@@ -75,6 +75,38 @@ const Note = {
     const { rowCount } = await pool.query('DELETE FROM note WHERE id_note = $1', [id_note]);
     return rowCount > 0;
   },
+
+  // Classement des etablissements par moyenne generale pour un examen donne
+  // (reserve a l'admin global). Si nom_classe est fourni, ne compare que
+  // les eleves de cette classe (meme nom) dans chaque etablissement.
+  async getClassementEtablissements({ id_examen, nom_classe }) {
+    const { rows } = await pool.query(
+      `SELECT et.id_etab, et.nom_etab,
+              COUNT(DISTINCT sub.id_eleve) AS nb_eleves,
+              ROUND(AVG(sub.moyenne)::numeric, 2) AS moyenne_generale
+       FROM etablissement et
+       JOIN eleve e ON e.id_etab = et.id_etab
+       LEFT JOIN classe c ON c.id_classe = e.id_classe
+       JOIN (
+         SELECT n.id_eleve,
+                SUM(n.note_totale * m.coefficient) / SUM(m.coefficient) AS moyenne
+         FROM note n
+         JOIN matiere m ON m.id_matiere = n.id_matiere
+         WHERE n.id_examen = $1
+         GROUP BY n.id_eleve
+       ) sub ON sub.id_eleve = e.id_eleve
+       WHERE ($2::text IS NULL OR c.nom_classe = $2)
+       GROUP BY et.id_etab, et.nom_etab
+       ORDER BY moyenne_generale DESC NULLS LAST`,
+      [id_examen, nom_classe || null]
+    );
+    return rows.map((r) => ({
+      id_etab: r.id_etab,
+      nom_etab: r.nom_etab,
+      nb_eleves: parseInt(r.nb_eleves, 10),
+      moyenne_generale: r.moyenne_generale !== null ? parseFloat(r.moyenne_generale) : null,
+    }));
+  },
 };
 
 module.exports = Note;

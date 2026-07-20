@@ -15,6 +15,16 @@ exports.getAll = async (req, res) => {
   }
 };
 
+// Pour l'administrateur global : lister les classes d'un etablissement donne
+exports.getAllByEtab = async (req, res) => {
+  try {
+    const id_etab = req.params.id_etab;
+    res.json(await Classe.getAll(id_etab));
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+};
+
 exports.getById = async (req, res) => {
   try {
     const classe = await Classe.getById(req.params.id_classe);

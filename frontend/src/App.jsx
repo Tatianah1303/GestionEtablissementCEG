@@ -12,6 +12,7 @@ import Matieres from './pages/Matieres';
 import Examens from './pages/Examens';
 import SaisieNotes from './pages/SaisieNotes';
 import Bulletin from './pages/Bulletin';
+import AdminOverview from './pages/AdminOverview';
 
 export default function App() {
   return (
@@ -27,6 +28,7 @@ export default function App() {
           <Route path="/eleves" element={<RoleRoute path="/eleves"><Eleves /></RoleRoute>} />
           <Route path="/matieres" element={<RoleRoute path="/matieres"><Matieres /></RoleRoute>} />
           <Route path="/examens" element={<RoleRoute path="/examens"><Examens /></RoleRoute>} />
+          <Route path="/admin-overview" element={<RoleRoute path="/admin-overview"><AdminOverview /></RoleRoute>} />
           <Route path="/saisie-notes" element={<RoleRoute path="/saisie-notes"><SaisieNotes /></RoleRoute>} />
           <Route path="/bulletin/:id_eleve" element={<RoleRoute path="/eleves"><Bulletin /></RoleRoute>} />
         </Routes>

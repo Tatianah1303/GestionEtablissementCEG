@@ -47,6 +47,23 @@ app.use('/api/notes', noteRoutes);
 app.use('/api/dashboard', dashboardRoutes);
 app.use('/api/bulletin', bulletinRoutes);
 
+// Seeder: creer un administrateur global si absent (mot de passe via env ADMIN_PASSWORD)
+const bcrypt = require('bcryptjs');
+const Utilisateur = require('./models/utilisateur.model');
+(async () => {
+  try {
+    const admin = await Utilisateur.findByRole('administrateur');
+    if (!admin) {
+      const mdp = process.env.ADMIN_PASSWORD || 'admin';
+      const hash = await bcrypt.hash(mdp, 10);
+      await Utilisateur.create({ id_etab: null, mdp_utilisateur: hash, role_utilisateur: 'administrateur' });
+      console.log('Administrateur global cree (password from ADMIN_PASSWORD or default `admin`)');
+    }
+  } catch (err) {
+    console.error('Erreur lors de la verification/creation de l\'administrateur global:', err.message);
+  }
+})();
+
 // Gestion des routes non trouvees
 app.use((req, res) => {
   res.status(404).json({ success: false, message: 'Route non trouvee' });

@@ -2,8 +2,9 @@
 import api from './api';
 
 export const dashboardService = {
-  async getStats() {
-    const { data } = await api.get('/dashboard/stats');
+  async getStats(id_etab) {
+    const url = id_etab ? `/dashboard/stats?id_etab=${id_etab}` : '/dashboard/stats';
+    const { data } = await api.get(url);
     return data;
   },
 };

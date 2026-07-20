@@ -6,8 +6,12 @@
 //                    et ne peut PAS saisir de notes - lecture seule sur les notes)
 //   enseignant     : seul role autorise a saisir/modifier les notes ; peut aussi gerer les eleves
 
+// L'admin a sa PROPRE page ("/admin-overview") : il ne partage pas le
+// tableau de bord des etablissements ("/"), qui n'a de sens que pour un
+// compte rattache a un etablissement precis (directeur / enseignant).
 export const NAV_ITEMS = [
-  { path: '/', label: 'Tableau de bord', icon: '\u2302', roles: ['administrateur', 'directeur', 'enseignant'] },
+  { path: '/', label: 'Tableau de bord', icon: '\u2302', roles: ['directeur', 'enseignant'] },
+  { path: '/admin-overview', label: 'Tableau de bord admin', icon: '\u2699', roles: ['administrateur'] },
   { path: '/etablissements', label: 'Etablissements', icon: '\u2691', roles: ['administrateur', 'directeur'] },
   { path: '/classes', label: 'Classes', icon: '\u2637', roles: ['administrateur', 'directeur'] },
   { path: '/eleves', label: 'Eleves', icon: '\u2630', roles: ['administrateur', 'directeur', 'enseignant'] },
@@ -20,6 +24,14 @@ export function canAccess(role, path) {
   const item = NAV_ITEMS.find((i) => i.path === path);
   if (!item) return true; // pages non listees (ex: login) restent accessibles
   return item.roles.includes(role);
+}
+
+// Page d'accueil par defaut selon le role (utilisee pour rediriger apres
+// connexion ou apres un acces refuse, pour ne jamais rediriger en dur
+// vers "/" qui n'existe pas pour tous les roles).
+export function defaultHomePath(role) {
+  if (role === 'administrateur') return '/admin-overview';
+  return '/';
 }
 
 // Peut creer/modifier/supprimer etablissements, classes, matieres, examens

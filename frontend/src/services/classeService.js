@@ -10,6 +10,10 @@ export const classeService = {
     const { data } = await api.get(`/classes/${id_classe}`);
     return data;
   },
+  async getByEtab(id_etab) {
+    const { data } = await api.get(`/classes/etablissement/${id_etab}`);
+    return data;
+  },
   async getEleves(id_classe) {
     const { data } = await api.get(`/classes/${id_classe}/eleves`);
     return data;

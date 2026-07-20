@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { defaultHomePath } from '../utils/permissions';
 
 export default function Login() {
   const [id_etab, setIdEtab] = useState('');
@@ -19,7 +20,7 @@ export default function Login() {
     try {
       const data = await login(id_etab, role_utilisateur, mdp_utilisateur);
       if (data.success) {
-        navigate('/');
+        navigate(defaultHomePath(data.user?.role_utilisateur || role_utilisateur));
       } else {
         setError(data.message || 'Erreur de connexion');
       }
@@ -43,16 +44,18 @@ export default function Login() {
         </p>
         {error && <p className="error-message">{error}</p>}
         <form onSubmit={handleSubmit}>
-          <div className="form-group" style={{ marginBottom: '16px' }}>
-            <label>Numero d'etablissement</label>
-            <input
-              type="number"
-              value={id_etab}
-              onChange={(e) => setIdEtab(e.target.value)}
-              placeholder="Ex: 326010001"
-              required
-            />
-          </div>
+          {role_utilisateur !== 'administrateur' && (
+            <div className="form-group" style={{ marginBottom: '16px' }}>
+              <label>Numero d'etablissement</label>
+              <input
+                type="number"
+                value={id_etab}
+                onChange={(e) => setIdEtab(e.target.value)}
+                placeholder="Ex: 326010001"
+                required
+              />
+            </div>
+          )}
           <div className="form-group" style={{ marginBottom: '16px' }}>
             <label>Role</label>
             <select value={role_utilisateur} onChange={(e) => setRole(e.target.value)}>

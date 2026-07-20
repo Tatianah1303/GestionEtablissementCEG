@@ -1,28 +1,65 @@
 // src/pages/Dashboard.jsx
 import { useEffect, useState } from 'react';
+import { Pie, Bar } from 'react-chartjs-2';
 import { useAuth } from '../context/AuthContext';
 import { dashboardService } from '../services/dashboardService';
+import '../utils/chartSetup';
 
 export default function Dashboard() {
   const { user } = useAuth();
   const [stats, setStats] = useState(null);
   const [error, setError] = useState('');
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     async function charger() {
+      setLoading(true);
       try {
         const data = await dashboardService.getStats();
-        if (data.success) setStats(data.stats);
+        if (data.success) {
+          setStats(data.stats);
+        } else {
+          setError(data.message || 'Impossible de charger les statistiques');
+        }
       } catch (err) {
-        setError('Impossible de charger les statistiques');
+        setError(err.response?.data?.message || 'Impossible de charger les statistiques');
+      } finally {
+        setLoading(false);
       }
     }
     charger();
   }, []);
 
-  const pctGarcons = stats && stats.nb_eleves > 0 ? (stats.nb_garcons / stats.nb_eleves) * 100 : 0;
-  const pctFilles = stats && stats.nb_eleves > 0 ? (stats.nb_filles / stats.nb_eleves) * 100 : 0;
-  const maxClasseCount = stats ? Math.max(1, ...stats.repartition_par_classe.map((c) => c.total_eleves)) : 1;
+  const pieData = {
+    labels: ['Garcons', 'Filles'],
+    datasets: [
+      {
+        data: [stats?.nb_garcons ?? 0, stats?.nb_filles ?? 0],
+        backgroundColor: ['#1f3a63', '#f4a831'],
+        borderColor: 'var(--card)',
+        borderWidth: 2,
+      },
+    ],
+  };
+
+  const barData = {
+    labels: stats?.repartition_par_classe?.map((c) => c.nom_classe) ?? [],
+    datasets: [
+      {
+        label: 'Eleves',
+        data: stats?.repartition_par_classe?.map((c) => c.total_eleves) ?? [],
+        backgroundColor: '#f4a831',
+        borderRadius: 5,
+        maxBarThickness: 42,
+      },
+    ],
+  };
+
+  const chartOptions = {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+  };
 
   return (
     <div className="container">
@@ -35,6 +72,7 @@ export default function Dashboard() {
       </div>
 
       {error && <p className="error-message">{error}</p>}
+      {loading && <p className="page-subtitle">Chargement des statistiques...</p>}
 
       <div className="stat-grid">
         <div className="stat-card" style={{ '--accent-color': 'var(--ink-700)' }}>
@@ -55,44 +93,31 @@ export default function Dashboard() {
         </div>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px', marginTop: '24px' }}>
+      <div className="dashboard-cols">
         <div className="panel">
           <h3>Repartition par sexe</h3>
           <p style={{ marginTop: '4px' }}>
             {stats?.nb_eleves ? `${stats.nb_eleves} eleve(s) inscrit(s)` : 'Aucun eleve pour le moment'}
           </p>
-          {stats?.nb_eleves > 0 && (
-            <>
-              <div className="sexe-bar">
-                <div className="seg-m" style={{ width: `${pctGarcons}%` }}></div>
-                <div className="seg-f" style={{ width: `${pctFilles}%` }}></div>
-              </div>
-              <div className="sexe-legend">
-                <span><span className="dot-legend" style={{ background: 'var(--ink-700)' }}></span>Garcons ({stats.nb_garcons})</span>
-                <span><span className="dot-legend" style={{ background: 'var(--ochre-500)' }}></span>Filles ({stats.nb_filles})</span>
-              </div>
-            </>
+          {stats?.nb_eleves > 0 ? (
+            <div className="chart-box chart-box-donut">
+              <Pie data={pieData} options={chartOptions} />
+            </div>
+          ) : (
+            !loading && <div className="empty-state">Pas encore de donnees a afficher.</div>
           )}
         </div>
 
         <div className="panel">
           <h3>Eleves par classe</h3>
           <p style={{ marginTop: '4px' }}>Repartition des effectifs.</p>
-          <div style={{ marginTop: '12px' }}>
-            {stats?.repartition_par_classe?.length > 0 ? (
-              stats.repartition_par_classe.map((c) => (
-                <div className="classe-bar-row" key={c.id_classe}>
-                  <span className="classe-name">{c.nom_classe}</span>
-                  <div className="classe-bar-track">
-                    <div className="classe-bar-fill" style={{ width: `${(c.total_eleves / maxClasseCount) * 100}%` }}></div>
-                  </div>
-                  <span className="classe-count">{c.total_eleves}</span>
-                </div>
-              ))
-            ) : (
-              <p>Aucune classe pour le moment.</p>
-            )}
-          </div>
+          {stats?.repartition_par_classe?.length > 0 ? (
+            <div className="chart-box">
+              <Bar data={barData} options={chartOptions} />
+            </div>
+          ) : (
+            !loading && <div className="empty-state">Aucune classe pour le moment.</div>
+          )}
         </div>
       </div>
     </div>
